@@ -45,5 +45,11 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () => import('./pages/admin').then((m) => m.Admin),
   },
+  {
+    path: 'admin/users',
+    title: 'Users',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./pages/admin-users').then((m) => m.AdminUsers),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

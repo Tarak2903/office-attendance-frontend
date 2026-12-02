@@ -1,59 +1,35 @@
-# Frontend
+# Office Attendance — frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Angular (standalone components, signals) + Amplify v6 (Auth only). Sign in with a password and an
+authenticator-app code, then Sign In / Sign Out for the day. Admins also get a daily report and a
+**Users** page to invite employees and reset a lost authenticator (no scripts needed).
 
-## Development server
+The backend (Cognito, Lambda API, DynamoDB and the S3 website bucket) lives in the separate
+**office-attendance-backend** repository. This repo only builds the site and uploads it to that bucket.
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Develop
 
 ```bash
-ng generate component component-name
+npm ci
+bash scripts/write-config.sh   # writes public/config.json from the deployed backend stack (needs AWS login)
+npm start                      # http://localhost:4200
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Quality gates (also run by CI): `npx ng lint`, `npx ng test --no-watch`, `npx ng build --configuration production`.
 
-```bash
-ng generate --help
-```
+## Deploy
 
-## Building
+Merging to `main` runs `.github/workflows/deploy.yml`: build, assume the frontend deploy role via
+GitHub OIDC (no stored AWS keys), then `scripts/deploy.sh` publishes to the S3 website.
 
-To build the project run:
+Repository variables (Settings → Secrets and variables → Actions → Variables):
+`AWS_REGION`, `AWS_DEPLOY_ROLE_ARN` (the `FrontendDeployRoleArn` output of the backend repo's bootstrap
+stack), `PROJECT_NAME`, `OFFICE_TZ`, `SITE_URL`.
 
-```bash
-ng build
-```
+Manual deploy: copy `project.env.example` to `project.env`, run `aws sso login` (or `aws configure`), then
+`bash scripts/deploy.sh`. The backend must be deployed first, since the config comes from its stack outputs.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Runtime config
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+`/config.json` is generated at deploy time (`region`, `userPoolId`, `userPoolClientId`, `apiUrl`,
+`appName`, `officeTz`). Never hard-code IDs in source.

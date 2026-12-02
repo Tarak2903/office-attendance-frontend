@@ -1,0 +1,66 @@
+name: Deploy
+
+# Merge to main -> GitHub Actions assumes the frontend deploy role via OIDC (no stored AWS keys),
+# builds the Angular app and publishes it to the S3 website bucket owned by the backend stack.
+#
+# Supply-chain hygiene: npm install scripts and the Angular build run BEFORE AWS credentials
+# exist in the job. Actions are pinned to commit SHAs because this job can mint AWS credentials.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", ".claude/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      PROJECT_NAME: ${{ vars.PROJECT_NAME }}
+      OFFICE_TZ: ${{ vars.OFFICE_TZ }}
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # ---- no AWS credentials yet ----
+      - name: Build
+        run: |
+          npm ci --no-audit --no-fund
+          npx ng build --configuration production
+
+      # ---- AWS credentials from here on: only our script and the AWS CLI run ----
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gh-deploy-fe-${{ github.run_id }}
+
+      - name: Publish (S3 website)
+        run: bash scripts/deploy.sh --skip-build
+
+      - name: Summary
+        run: |
+          {
+            echo "### Frontend deployed ✅"
+            echo ""
+            echo "App: ${{ vars.SITE_URL }}"
+            echo ""
+            echo "Commit: \`$GITHUB_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"

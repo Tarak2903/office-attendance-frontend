@@ -6,7 +6,8 @@
       <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Today</a>
       <a routerLink="/history" routerLinkActive="active" ariaCurrentWhenActive="page">History</a>
       @if (auth.isAdmin()) {
-        <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Report</a>
+        <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Report</a>
+        <a routerLink="/admin/users" routerLinkActive="active" ariaCurrentWhenActive="page">Users</a>
       }
     </nav>
     <div class="user-menu">

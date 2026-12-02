@@ -480,3 +480,21 @@ tfoot td {
     transition: none !important;
   }
 }
+
+/* ---------- admin users */
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  font-weight: 500;
+
+  input {
+    width: auto;
+    margin: 0;
+  }
+}
+td.actions {
+  text-align: right;
+  white-space: nowrap;
+}
