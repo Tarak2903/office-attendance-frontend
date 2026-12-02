@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Skipped until the repo variable AWS_DEPLOY_ROLE_ARN is set (see README).
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
